@@ -5,7 +5,7 @@ import type { Shift } from './types'
 export interface ImportRow {
   line: number
   city: string; area: string; week_start: string; week_end: string; shift: Shift
-  name: string; name_ar: string; address: string; phones: string[]; notes: string
+  name: string; name_ar: string; aliases: string[]; address: string; phones: string[]; notes: string
 }
 export interface ParsedFile { rows: ImportRow[]; errors: { line: number; message: () => string }[] }
 
@@ -17,6 +17,7 @@ const HEADERS: Record<string, string[]> = {
   shift: ['shift', 'horaire', 'garde', 'hours'],
   name: ['name', 'pharmacie', 'nom', 'pharmacy'],
   name_ar: ['name_ar', 'nom_arabe', 'الاسم'],
+  aliases: ['aliases', 'autres_noms'],
   address: ['address', 'adresse', 'العنوان'],
   phone: ['phone', 'telephone', 'tel', 'gsm', 'الهاتف'],
   phone_2: ['phone_2', 'telephone_2', 'tel_2'],
@@ -76,7 +77,7 @@ export function parseTable(table: unknown[][]): ParsedFile {
     .map((p) => (p.length === 9 && /^[5-8]/.test(p) ? '0' + p : p))
     rows.push({
       line, city: get('city'), area: get('area') || 'Other', week_start: week_start!, week_end: week_end!,
-      shift: shift!, name: get('name'), name_ar: get('name_ar'), address: get('address'), phones, notes: get('notes'),
+      shift: shift!, name: get('name'), name_ar: get('name_ar'), aliases: get('aliases').split('|').map(clean).filter(Boolean), address: get('address'), phones, notes: get('notes'),
     })
   })
   return { rows, errors }

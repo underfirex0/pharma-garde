@@ -45,7 +45,7 @@ export function planImport(data: Dataset, rows: ImportRow[], fileName: string): 
         warnings.push(() => t('warn_shared', { line: r.line, name: r.name, other: phoneHits[0].name }))
       hit = {
         id: newId(), city: r.city, area: r.area, name: r.name, name_ar: r.name_ar, address: r.address,
-        phones: [...r.phones], aliases: [], notes: r.notes, match_status: 'unchecked',
+        phones: [...r.phones], aliases: [...r.aliases], notes: r.notes, match_status: 'unchecked',
         external_id: '', external_name: '', import_id: importId,
       }
       known.push(hit)
@@ -58,6 +58,7 @@ export function planImport(data: Dataset, rows: ImportRow[], fileName: string): 
       if (key(hit.name) !== key(r.name) && !hit.aliases.some((a) => key(a) === key(r.name))) {
         hit.aliases = [...hit.aliases, r.name]; changed = true
       }
+      for (const a of r.aliases) if (!hit.aliases.some((x) => key(x) === key(a))) { hit.aliases = [...hit.aliases, a]; changed = true }
       if (changed && !created.has(hit.id)) updated.add(hit.id)
     }
     if (!r.phones.length && created.has(hit.id)) warnings.push(() => t('warn_no_phone', { line: r.line, name: r.name }))

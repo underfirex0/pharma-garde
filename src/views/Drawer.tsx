@@ -55,7 +55,7 @@ export default function Drawer({ pharmacy, data, close, save }: {
 
           <h3>{t('duty_weeks')}</h3>
           <ul className="history">
-            {duty.map((s) => <li key={s.id}>{t('to', { a: longDate(s.week_start), b: longDate(s.week_end) })}<ShiftTag shift={s.shift} /></li>)}
+            {duty.map((s) => <li key={s.id}>{s.week_start === s.week_end ? longDate(s.week_start) : t('to', { a: longDate(s.week_start), b: longDate(s.week_end) })}<ShiftTag shift={s.shift} /></li>)}
           </ul>
         </div>
         <footer><button className="primary">{saved ? t('saved') : t('save')}</button></footer>

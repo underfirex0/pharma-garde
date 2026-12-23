@@ -5,7 +5,7 @@ import { parseTable, parseCsv, toDate } from '../src/lib/importer'
 import { planImport } from '../src/lib/plan'
 import { mergeImport, removeImport } from '../src/lib/store'
 import { nameVariants, samePhone, similarity } from '../src/lib/text'
-import { isOpenNow } from '../src/lib/duty'
+import { isOpenNow, periodOf } from '../src/lib/duty'
 import { matchPharmacy, type Candidate } from '../src/lib/match'
 import type { Dataset } from '../src/lib/types'
 
@@ -63,5 +63,23 @@ describe('files and hours', () => {
     const night = { week_start: '2026-12-14', week_end: '2026-12-20', shift: 'NIGHT' as const }
     expect(isOpenNow(night, { date: '2026-12-21', hour: 3 })).toBe(true)
     expect(isOpenNow(night, { date: '2026-12-14', hour: 3 })).toBe(false)
+  })
+})
+
+describe('daily rosters', () => {
+  it('groups single days into their calendar week', () => {
+    expect(periodOf({ week_start: '2026-12-23', week_end: '2026-12-23' })).toBe('2026-12-21|2026-12-27')
+    expect(periodOf({ week_start: '2026-12-27', week_end: '2026-12-27' })).toBe('2026-12-21|2026-12-27')
+  })
+  it('keeps other spellings from the file and stores each pharmacy once', async () => {
+    const rows = parseTable([
+      ['city', 'week_start', 'week_end', 'shift', 'name', 'aliases', 'phone'],
+      ['Guercif', '2026-12-17', '2026-12-17', 'FULL', 'PHARMACIE ENNAKD', 'ANNAKD|NEKD', '0535200115'],
+      ['Guercif', '2027-01-04', '2027-01-04', 'FULL', 'PHARMACIE ENNAKD', 'ANNAKD|NEKD', '0535200115'],
+    ]).rows
+    const plan = planImport(empty, rows, 'g')
+    expect(plan.newPharmacies).toHaveLength(1)
+    expect(plan.newShifts).toHaveLength(2)
+    expect(plan.newPharmacies[0].aliases).toEqual(['ANNAKD', 'NEKD'])
   })
 })

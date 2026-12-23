@@ -2,7 +2,7 @@ import { t } from '../lib/i18n'
 import { useMemo, useState } from 'react'
 import { Download } from 'lucide-react'
 import { SHIFTS, type Dataset, type Pharmacy, type Shift } from '../lib/types'
-import { isOpenNow, moroccoNow, weekLabel } from '../lib/duty'
+import { dayLabel, fullDay, isOpenNow, moroccoNow, periodOf, weekLabel } from '../lib/duty'
 import { downloadXlsx } from '../lib/export'
 import { formatPhone } from '../lib/text'
 import { Empty, Phone, ShiftTag } from './shared'
@@ -13,12 +13,13 @@ export default function Duty({ data, city, open, onImport }: {
   const now = moroccoNow()
   const byId = useMemo(() => new Map(data.pharmacies.map((p) => [p.id, p])), [data])
   const cityShifts = useMemo(() => data.shifts.filter((s) => byId.get(s.pharmacy_id)?.city === city), [data, city, byId])
-  const weeks = useMemo(() => [...new Set(cityShifts.map((s) => `${s.week_start}|${s.week_end}`))].sort(), [cityShifts])
+  const weeks = useMemo(() => [...new Set(cityShifts.map(periodOf))].sort(), [cityShifts])
   const current = weeks.find((w) => { const [a, b] = w.split('|'); return now.date >= a && now.date <= b })
 
   const [picked, setPicked] = useState('')
   const [shift, setShift] = useState<Shift | ''>('')
   const [onlyOpen, setOnlyOpen] = useState(false)
+  const [pickedDay, setPickedDay] = useState<string>()
   const week = weeks.includes(picked) ? picked : current ?? weeks.find((w) => w.split('|')[0] > now.date) ?? weeks.at(-1) ?? ''
 
   if (!week) return (
@@ -31,16 +32,24 @@ export default function Duty({ data, city, open, onImport }: {
   const [start, end] = week.split('|')
   const openShifts = cityShifts.filter((s) => isOpenNow(s, now))
   // "open now" ignores the week tabs: after midnight it can belong to last week
-  const pool = onlyOpen ? openShifts : cityShifts.filter((s) => s.week_start === start && s.week_end === end)
+  const inPeriod = cityShifts.filter((s) => periodOf(s) === week)
+  const days = [...new Set(inPeriod.filter((s) => s.week_start === s.week_end).map((s) => s.week_start))].sort()
+  // daily rosters open on today; '' means the whole week
+  const day = pickedDay !== undefined && (pickedDay === '' || days.includes(pickedDay)) ? pickedDay : days.includes(now.date) ? now.date : ''
+  const pool = onlyOpen ? openShifts : inPeriod.filter((s) => !day || s.week_start !== s.week_end || s.week_start === day)
   const rows = pool.filter((s) => !shift || s.shift === shift)
     .map((s) => ({ s, p: byId.get(s.pharmacy_id)! }))
   const areas = new Map<string, typeof rows>()
-  for (const r of rows) areas.set(r.p.area, [...(areas.get(r.p.area) ?? []), r])
+  const byDate = days.length > 0 && !onlyOpen // daily rosters read best one date at a time
+  for (const r of [...rows].sort((a, b) => (byDate ? a.s.week_start.localeCompare(b.s.week_start) : 0))) {
+    const heading = byDate ? fullDay(r.s.week_start) : r.p.area
+    areas.set(heading, [...(areas.get(heading) ?? []), r])
+  }
   const order = SHIFTS.map((x) => x.id)
   const showNow = onlyOpen || week === current
 
   const exportWeek = () => downloadXlsx(
-    `garde-${city}-${onlyOpen ? 'now' : start}.xlsx`,
+    `garde-${city}-${onlyOpen ? 'now' : day || start}.xlsx`,
     [t('col_area'), t('col_pharmacy'), t('col_hours'), t('col_phone'), t('col_address'), t('col_from'), t('col_to')],
     rows.map(({ s, p }) => [p.area, p.name, t(`shift_${s.shift}`), p.phones.map(formatPhone).join(' / '), p.address, s.week_start, s.week_end]),
   )
@@ -53,7 +62,7 @@ export default function Duty({ data, city, open, onImport }: {
             const [a, b] = w.split('|')
             return (
               <button key={w} role="tab" aria-selected={!onlyOpen && w === week}
-                onClick={() => { setPicked(w); setOnlyOpen(false) }}>
+                onClick={() => { setPicked(w); setPickedDay(undefined); setOnlyOpen(false) }}>
                 {weekLabel(a, b)}{w === current && <i>{t('this_week')}</i>}
               </button>
             )
@@ -68,6 +77,17 @@ export default function Duty({ data, city, open, onImport }: {
           <button onClick={exportWeek}><Download size={15} />{t('export_list')}</button>
         </div>
       </div>
+
+      {days.length > 0 && !onlyOpen && (
+        <div className="weeks days" role="tablist" aria-label={t('duty_day')}>
+          <button role="tab" aria-selected={!day} onClick={() => setPickedDay('')}>{t('whole_week')}</button>
+          {days.map((d) => (
+            <button key={d} role="tab" aria-selected={d === day} onClick={() => setPickedDay(d)}>
+              {dayLabel(d)}{d === now.date && <i>{t('today')}</i>}
+            </button>
+          ))}
+        </div>
+      )}
 
       <section className="clock" aria-label={t('filter_hours')}>
         <div className="lane axis" aria-hidden>

@@ -6,7 +6,7 @@ import type { Dataset } from '../lib/types'
 import { parseCsv, parseTable, type ParsedFile } from '../lib/importer'
 import { planImport, type ImportPlan } from '../lib/plan'
 import { downloadXlsx } from '../lib/export'
-import { longDate, weekLabel } from '../lib/duty'
+import { longDate } from '../lib/duty'
 
 interface Preview { plan: ImportPlan; parsed: ParsedFile }
 
@@ -43,7 +43,8 @@ export default function Imports({ data, apply, undo, done }: {
     ? async () => prepare((await import('../../sample/casablanca.json')).default, 'casablanca_garde_2026-12-07_2027-01-03.xlsx')
     : undefined
 
-  const weeks = preview ? [...new Set(preview.parsed.rows.map((r) => `${r.week_start}|${r.week_end}`))].sort() : []
+  const starts = preview?.parsed.rows.map((r) => r.week_start).sort() ?? []
+  const ends = preview?.parsed.rows.map((r) => r.week_end).sort() ?? []
   const problems = preview ? [...preview.parsed.errors.map((e) => t('line_skipped', { line: e.line, why: e.message() })), ...preview.plan.warnings.map((w) => w())] : []
 
   return (
@@ -59,14 +60,14 @@ export default function Imports({ data, apply, undo, done }: {
       <div className="actions under">
         {loadSample && !data.imports.length && <button className="primary" onClick={loadSample}>{t('load_sample')}</button>}
         <button onClick={() => downloadXlsx('duty-template.xlsx',
-          ['city', 'area', 'week_start', 'week_end', 'shift', 'name', 'name_ar', 'address', 'phone', 'phone_2', 'notes'], [])}>{t('template')}</button>
+          ['city', 'area', 'week_start', 'week_end', 'shift', 'name', 'name_ar', 'aliases', 'address', 'phone', 'phone_2', 'notes'], [])}>{t('template')}</button>
       </div>
       {error && <p className="notice bad" role="alert">{error}</p>}
 
       {preview && (
         <section className="review">
           <h2>{t('check_file', { file: preview.plan.fileName })}</h2>
-          <p>{preview.plan.city}, {weeks.map((w) => weekLabel(...(w.split('|') as [string, string]))).join(', ')}</p>
+          <p>{preview.plan.city}, {t('to', { a: longDate(starts[0]), b: longDate(ends.at(-1)!) })}</p>
           <dl>
             <div><dt>{t('rows_read')}</dt><dd>{preview.parsed.rows.length}</dd></div>
             <div><dt>{t('new_pharmacies')}</dt><dd>{preview.plan.newPharmacies.length}</dd></div>

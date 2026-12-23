@@ -32,6 +32,16 @@ export function isOpenNow(s: Pick<DutyShift, 'week_start' | 'week_end' | 'shift'
 
 const fmt = (d: string, o: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat(locale(), { ...o, timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'))
+/** The Monday-to-Sunday week a date belongs to. Used to group daily rosters. */
+export function calendarWeek(date: string): [string, string] {
+  const monday = addDays(date, -((new Date(date + 'T12:00:00Z').getUTCDay() + 6) % 7))
+  return [monday, addDays(monday, 6)]
+}
+export const periodOf = (s: { week_start: string; week_end: string }) =>
+  (s.week_start === s.week_end ? calendarWeek(s.week_start) : [s.week_start, s.week_end]).join('|')
+export const dayLabel = (d: string) => fmt(d, { weekday: 'short', day: 'numeric' })
+export const fullDay = (d: string) => fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })
+
 export const shortDate = (d: string) => fmt(d, { day: 'numeric', month: 'short' })
 export const longDate = (d: string) => fmt(d, { day: 'numeric', month: 'short', year: 'numeric' })
 export const weekLabel = (start: string, end: string) =>

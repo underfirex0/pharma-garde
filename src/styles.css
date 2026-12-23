@@ -54,6 +54,8 @@ main { padding: 24px clamp(16px, 3.5vw, 40px) 72px; max-width: 1120px; width: 10
 .toggle.on { background: var(--mint); border-color: var(--green); color: var(--green-deep); font-weight: 600; }
 .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--FULL); }
 
+.days { width: fit-content; margin-bottom: 14px; }
+
 /* the 24 hour band */
 .clock { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 12px 10px; margin-bottom: 30px; }
 .lane { display: grid; grid-template-columns: 158px minmax(0, 1fr) 44px; align-items: center; gap: 14px; width: 100%; border: 0; background: none; padding: 6px 10px; text-align: left; border-radius: 11px; }
@@ -84,7 +86,7 @@ button.lane:hover { background: var(--bg); }
 .area li:hover, tbody tr:not(.still):hover { background: #f8fbfa; }
 .area li .tag { justify-self: start; }
 .link { border: 0; background: none; padding: 0; font-weight: 700; white-space: normal; text-align: left; }
-.who p, td p { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
+.who p, td p { text-align: left; color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
 .nums { display: grid; justify-items: end; }
 .phone { border: 0; background: none; padding: 2px 4px; font-variant-numeric: tabular-nums; font-weight: 600; }
 .phone svg { color: var(--muted); }

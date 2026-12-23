@@ -31,7 +31,7 @@ Create a **private** repository and upload the contents of this folder
 (The database search route `/api` runs on Vercel, or locally with `vercel dev`.)
 
 ## The import file
-One row = one pharmacy on duty for one week.
+One row = one pharmacy on duty for one week, or for one day (week_start = week_end).
 
 | column | required | example |
 |---|---|---|
@@ -41,6 +41,7 @@ One row = one pharmacy on duty for one week.
 | shift | yes | DAY (9-21), EXTENDED (9-00), FULL (24h), NIGHT (21-9) |
 | name | yes | PHARMACIE GHOUZIEL |
 | name_ar | no | Arabic name, when the source is in Arabic |
+| aliases | no | Other spellings, separated by `\|` |
 | address, phone, phone_2, notes | no | |
 
 Importing the same file twice adds nothing. "Undo import" removes a file's duty weeks.
