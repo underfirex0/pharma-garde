@@ -1,9 +1,10 @@
+import { t } from '../lib/i18n'
 import { useMemo, useState } from 'react'
 import { Download } from 'lucide-react'
 import type { Dataset, MatchStatus, Pharmacy } from '../lib/types'
 import { formatPhone, normalizeName, phoneKey, similarity, skeleton } from '../lib/text'
 import { downloadXlsx } from '../lib/export'
-import { Empty, Phone, STATUS, StatusTag } from './shared'
+import { Empty, Phone, STATUSES, statusLabel, StatusTag } from './shared'
 
 /** Name (any spelling), Arabic, address or phone digits. Best hits first. */
 export function search(list: Pharmacy[], query: string): Pharmacy[] {
@@ -40,32 +41,32 @@ export default function Pharmacies({ data, city, query, setQuery, open }: {
     <>
       <div className="toolbar">
         <div className="actions">
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name or phone number" aria-label="Search pharmacies" />
-          <select value={area} onChange={(e) => setArea(e.target.value)} aria-label="Area">
-            <option value="">All areas</option>{areas.map((a) => <option key={a}>{a}</option>)}
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('search_ph')} aria-label={t('search_label')} />
+          <select value={area} onChange={(e) => setArea(e.target.value)} aria-label={t('area')}>
+            <option value="">{t('all_areas')}</option>{areas.map((a) => <option key={a}>{a}</option>)}
           </select>
-          <select value={status} onChange={(e) => setStatus(e.target.value as MatchStatus | '')} aria-label="Match status">
-            <option value="">Any status</option>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          <select value={status} onChange={(e) => setStatus(e.target.value as MatchStatus | '')} aria-label={t('match_status')}>
+            <option value="">{t('any_status')}</option>{STATUSES.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
           </select>
         </div>
         <div className="actions">
-          <span className="muted">{list.length} of {inCity.length}</span>
-          <button onClick={() => downloadXlsx(`pharmacies-${city}.xlsx`, ['Pharmacy', 'Arabic name', 'Area', 'Phone', 'Address', 'Status', 'Database ID'],
-            list.map((p) => [p.name, p.name_ar, p.area, p.phones.map(formatPhone).join(' / '), p.address, STATUS[p.match_status], p.external_id]))}>
-            <Download size={15} />Export list
+          <span className="muted">{t('count_of', { n: list.length, total: inCity.length })}</span>
+          <button onClick={() => downloadXlsx(`pharmacies-${city}.xlsx`, [t('col_pharmacy'), t('col_arabic'), t('col_area'), t('col_phone'), t('col_address'), t('col_status'), t('col_db_id')],
+            list.map((p) => [p.name, p.name_ar, p.area, p.phones.map(formatPhone).join(' / '), p.address, statusLabel(p.match_status), p.external_id]))}>
+            <Download size={15} />{t('export_list')}
           </button>
         </div>
       </div>
-      {!list.length ? <Empty title="No pharmacy found"><p>Try fewer letters, or the last six digits of the phone.</p></Empty> : (
+      {!list.length ? <Empty title={t('no_pharmacy')}><p>{t('no_pharmacy_text')}</p></Empty> : (
         <div className="sheet">
           <table>
-            <thead><tr><th>Pharmacy</th><th>Area</th><th>Phone</th><th>Status</th></tr></thead>
+            <thead><tr><th>{t('col_pharmacy')}</th><th>{t('col_area')}</th><th>{t('col_phone')}</th><th>{t('col_status')}</th></tr></thead>
             <tbody>
               {list.map((p) => (
                 <tr key={p.id} onClick={() => open(p.id)}>
                   <td><button className="link" dir="auto">{p.name}</button><p dir="auto">{p.address || p.name_ar}</p></td>
                   <td>{p.area}</td>
-                  <td>{p.phones.length ? p.phones.map((n) => <Phone key={n} value={n} />) : <span className="missing">No phone</span>}</td>
+                  <td>{p.phones.length ? p.phones.map((n) => <Phone key={n} value={n} />) : <span className="missing">{t('no_phone')}</span>}</td>
                   <td><StatusTag status={p.match_status} /></td>
                 </tr>
               ))}

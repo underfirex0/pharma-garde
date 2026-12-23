@@ -37,10 +37,10 @@ export interface Dataset {
   imports: DutyImport[]
 }
 
-export const SHIFTS: { id: Shift; label: string; hours: string; spans: [number, number][] }[] = [
-  { id: 'DAY', label: 'Day', hours: '09:00 – 21:00', spans: [[9, 21]] },
-  { id: 'EXTENDED', label: 'Until midnight', hours: '09:00 – 00:00', spans: [[9, 24]] },
-  { id: 'FULL', label: '24 hours', hours: 'All day and night', spans: [[0, 24]] },
-  { id: 'NIGHT', label: 'Night', hours: '21:00 – 09:00', spans: [[0, 9], [21, 24]] },
+export const SHIFTS: { id: Shift; hours: string; spans: [number, number][] }[] = [
+  { id: 'DAY', hours: '09:00 – 21:00', spans: [[9, 21]] },
+  { id: 'EXTENDED', hours: '09:00 – 00:00', spans: [[9, 24]] },
+  { id: 'FULL', hours: '', spans: [[0, 24]] },
+  { id: 'NIGHT', hours: '21:00 – 09:00', spans: [[0, 9], [21, 24]] },
 ]
 export const shiftInfo = (id: Shift) => SHIFTS.find((s) => s.id === id)!

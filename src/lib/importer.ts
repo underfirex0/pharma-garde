@@ -1,3 +1,4 @@
+import { t } from './i18n'
 // Turns a spreadsheet (xlsx / csv) into validated rows. No database work here.
 import type { Shift } from './types'
 
@@ -6,7 +7,7 @@ export interface ImportRow {
   city: string; area: string; week_start: string; week_end: string; shift: Shift
   name: string; name_ar: string; address: string; phones: string[]; notes: string
 }
-export interface ParsedFile { rows: ImportRow[]; errors: { line: number; message: string }[] }
+export interface ParsedFile { rows: ImportRow[]; errors: { line: number; message: () => string }[] }
 
 const HEADERS: Record<string, string[]> = {
   city: ['city', 'ville', 'المدينة'],
@@ -53,7 +54,7 @@ export function parseTable(table: unknown[][]): ParsedFile {
   const col: Record<string, number> = {}
   for (const [key, names] of Object.entries(HEADERS)) col[key] = head.findIndex((h) => names.includes(h))
   const missing = ['city', 'week_start', 'week_end', 'shift', 'name'].filter((k) => col[k] < 0)
-  if (missing.length) return { rows: [], errors: [{ line: 1, message: `Missing column(s): ${missing.join(', ')}` }] }
+  if (missing.length) return { rows: [], errors: [{ line: 1, message: () => t('missing_cols', { list: missing.join(', ') }) }] }
 
   const rows: ImportRow[] = []
   table.slice(1).forEach((r, i) => {
@@ -62,14 +63,14 @@ export function parseTable(table: unknown[][]): ParsedFile {
     if (!r.some((c) => clean(c))) return
     const week_start = toDate(r[col.week_start]), week_end = toDate(r[col.week_end]), shift = toShift(get('shift'))
     const bad = [
-      !get('city') && 'city is empty',
-      !get('name') && 'name is empty',
-      !week_start && `start date "${get('week_start')}" is not a date`,
-      !week_end && `end date "${get('week_end')}" is not a date`,
-      week_start && week_end && week_end < week_start && 'end date is before start date',
-      !shift && `shift "${get('shift')}" is not DAY, EXTENDED, FULL or NIGHT`,
-    ].filter(Boolean)
-    if (bad.length) return void errors.push({ line, message: bad.join('; ') })
+      !get('city') && (() => t('city_empty')),
+      !get('name') && (() => t('name_empty')),
+      !week_start && (() => t('bad_start', { v: get('week_start') })),
+      !week_end && (() => t('bad_end', { v: get('week_end') })),
+      week_start && week_end && week_end < week_start && (() => t('end_before')),
+      !shift && (() => t('bad_shift', { v: get('shift') })),
+    ].filter((x): x is () => string => typeof x === 'function')
+    if (bad.length) return void errors.push({ line, message: () => bad.map((f) => f()).join('; ') })
     const phones = [get('phone'), get('phone_2')].map((p) => p.replace(/[^\d+]/g, '')).filter(Boolean)
     // Excel drops the leading zero of numbers typed as numbers
     .map((p) => (p.length === 9 && /^[5-8]/.test(p) ? '0' + p : p))

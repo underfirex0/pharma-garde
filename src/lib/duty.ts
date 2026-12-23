@@ -1,3 +1,4 @@
+import { locale } from './i18n'
 import type { DutyShift, Shift } from './types'
 
 export function moroccoNow(at = new Date()): { date: string; hour: number } {
@@ -30,7 +31,7 @@ export function isOpenNow(s: Pick<DutyShift, 'week_start' | 'week_end' | 'shift'
 }
 
 const fmt = (d: string, o: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat('en-GB', { ...o, timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'))
+  new Intl.DateTimeFormat(locale(), { ...o, timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'))
 export const shortDate = (d: string) => fmt(d, { day: 'numeric', month: 'short' })
 export const longDate = (d: string) => fmt(d, { day: 'numeric', month: 'short', year: 'numeric' })
 export const weekLabel = (start: string, end: string) =>

@@ -1,3 +1,4 @@
+import { t } from './i18n'
 // Decides, before anything is saved, which rows are pharmacies we already know.
 import type { ImportRow } from './importer'
 import type { Dataset, DutyShift, Pharmacy } from './types'
@@ -11,7 +12,7 @@ export interface ImportPlan {
   updatedPharmacies: Pharmacy[]
   newShifts: DutyShift[]
   duplicateShifts: number
-  warnings: string[]
+  warnings: (() => string)[]
 }
 
 const key = (s: string) => normalizeName(s)
@@ -19,7 +20,7 @@ export const newId = () => crypto.randomUUID()
 
 export function planImport(data: Dataset, rows: ImportRow[], fileName: string): ImportPlan {
   const importId = newId()
-  const warnings: string[] = []
+  const warnings: (() => string)[] = []
   const known: Pharmacy[] = data.pharmacies.map((p) => ({ ...p, phones: [...p.phones] }))
   const created = new Set<string>(), updated = new Set<string>()
   const shiftKeys = new Set(data.shifts.map((s) => `${s.pharmacy_id}|${s.week_start}|${s.week_end}|${s.shift}`))
@@ -36,12 +37,12 @@ export function planImport(data: Dataset, rows: ImportRow[], fileName: string): 
       if (sameName.length === 1) {
         hit = sameName[0]
         if (r.phones.length && hit.phones.length && !phoneHits.includes(hit))
-          warnings.push(`Line ${r.line}: ${r.name} has a different phone than before. Both numbers are kept.`)
+          warnings.push(() => t('warn_new_phone', { line: r.line, name: r.name }))
       }
     }
     if (!hit) {
       if (phoneHits.length)
-        warnings.push(`Line ${r.line}: ${r.name} shares a phone with ${phoneHits[0].name}. Added separately, please check.`)
+        warnings.push(() => t('warn_shared', { line: r.line, name: r.name, other: phoneHits[0].name }))
       hit = {
         id: newId(), city: r.city, area: r.area, name: r.name, name_ar: r.name_ar, address: r.address,
         phones: [...r.phones], aliases: [], notes: r.notes, match_status: 'unchecked',
@@ -59,7 +60,7 @@ export function planImport(data: Dataset, rows: ImportRow[], fileName: string): 
       }
       if (changed && !created.has(hit.id)) updated.add(hit.id)
     }
-    if (!r.phones.length && created.has(hit.id)) warnings.push(`Line ${r.line}: ${r.name} has no phone number.`)
+    if (!r.phones.length && created.has(hit.id)) warnings.push(() => t('warn_no_phone', { line: r.line, name: r.name }))
 
     const k = `${hit.id}|${r.week_start}|${r.week_end}|${r.shift}`
     if (shiftKeys.has(k)) duplicateShifts++

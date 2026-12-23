@@ -1,6 +1,7 @@
+import { t } from '../lib/i18n'
 import { useMemo, useState } from 'react'
 import { Download } from 'lucide-react'
-import { SHIFTS, shiftInfo, type Dataset, type Pharmacy, type Shift } from '../lib/types'
+import { SHIFTS, type Dataset, type Pharmacy, type Shift } from '../lib/types'
 import { isOpenNow, moroccoNow, weekLabel } from '../lib/duty'
 import { downloadXlsx } from '../lib/export'
 import { formatPhone } from '../lib/text'
@@ -21,9 +22,9 @@ export default function Duty({ data, city, open, onImport }: {
   const week = weeks.includes(picked) ? picked : current ?? weeks.find((w) => w.split('|')[0] > now.date) ?? weeks.at(-1) ?? ''
 
   if (!week) return (
-    <Empty title="No duty weeks yet">
-      <p>Import a duty file and the on-call pharmacies appear here, week by week.</p>
-      <button className="primary" onClick={onImport}>Import a file</button>
+    <Empty title={t('no_weeks')}>
+      <p>{t('no_weeks_text')}</p>
+      <button className="primary" onClick={onImport}>{t('import_file')}</button>
     </Empty>
   )
 
@@ -40,20 +41,20 @@ export default function Duty({ data, city, open, onImport }: {
 
   const exportWeek = () => downloadXlsx(
     `garde-${city}-${onlyOpen ? 'now' : start}.xlsx`,
-    ['Area', 'Pharmacy', 'Hours', 'Phone', 'Address', 'From', 'To'],
-    rows.map(({ s, p }) => [p.area, p.name, shiftInfo(s.shift).label, p.phones.map(formatPhone).join(' / '), p.address, s.week_start, s.week_end]),
+    [t('col_area'), t('col_pharmacy'), t('col_hours'), t('col_phone'), t('col_address'), t('col_from'), t('col_to')],
+    rows.map(({ s, p }) => [p.area, p.name, t(`shift_${s.shift}`), p.phones.map(formatPhone).join(' / '), p.address, s.week_start, s.week_end]),
   )
 
   return (
     <>
       <div className="toolbar">
-        <div className="weeks" role="tablist" aria-label="Duty week">
+        <div className="weeks" role="tablist" aria-label={t('duty_week')}>
           {weeks.map((w) => {
             const [a, b] = w.split('|')
             return (
               <button key={w} role="tab" aria-selected={!onlyOpen && w === week}
                 onClick={() => { setPicked(w); setOnlyOpen(false) }}>
-                {weekLabel(a, b)}{w === current && <i>this week</i>}
+                {weekLabel(a, b)}{w === current && <i>{t('this_week')}</i>}
               </button>
             )
           })}
@@ -61,14 +62,14 @@ export default function Duty({ data, city, open, onImport }: {
         <div className="actions">
           {current && (
             <button className={onlyOpen ? 'toggle on' : 'toggle'} aria-pressed={onlyOpen} onClick={() => setOnlyOpen(!onlyOpen)}>
-              <span className="pulse" />Open right now ({openShifts.length})
+              <span className="pulse" />{t('open_now', { n: openShifts.length })}
             </button>
           )}
-          <button onClick={exportWeek}><Download size={15} />Export list</button>
+          <button onClick={exportWeek}><Download size={15} />{t('export_list')}</button>
         </div>
       </div>
 
-      <section className="clock" aria-label="Filter by opening hours">
+      <section className="clock" aria-label={t('filter_hours')}>
         <div className="lane axis" aria-hidden>
           <span />
           <div className="track">{[0, 9, 12, 18, 21, 24].map((h) => <b key={h} style={{ left: `${(h / 24) * 100}%` }}>{String(h % 24).padStart(2, '0')}h</b>)}</div>
@@ -81,7 +82,7 @@ export default function Duty({ data, city, open, onImport }: {
             <button key={x.id} className={`lane s-${x.id}`} aria-pressed={shift === x.id}
               data-dim={shift && shift !== x.id ? true : undefined}
               onClick={() => setShift(shift === x.id ? '' : x.id)}>
-              <span className="lane-name"><strong>{x.label}</strong><small>{x.hours}</small></span>
+              <span className="lane-name"><strong>{t(`shift_${x.id}`)}</strong><small>{x.hours || t('all_day')}</small></span>
               <span className="track">
                 {x.spans.map(([a, b]) => <em key={a} style={{ left: `${(a / 24) * 100}%`, width: `${((b - a) / 24) * 100}%` }} />)}
                 {showNow && <u style={{ left: `${(now.hour / 24) * 100}%` }} />}
@@ -92,7 +93,7 @@ export default function Duty({ data, city, open, onImport }: {
         })}
       </section>
 
-      {!rows.length && <Empty title="Nobody matches"><p>No pharmacy for these hours. Choose another week or clear the filter.</p></Empty>}
+      {!rows.length && <Empty title={t('nobody')}><p>{t('nobody_text')}</p></Empty>}
 
       {[...areas].map(([area, list]) => (
         <section className="area" key={area}>
@@ -106,7 +107,7 @@ export default function Duty({ data, city, open, onImport }: {
                     <p dir="auto">{p.address || p.name_ar}</p>
                   </div>
                   <ShiftTag shift={s.shift} />
-                  <div className="nums">{p.phones.length ? p.phones.map((n) => <Phone key={n} value={n} />) : <span className="missing">No phone</span>}</div>
+                  <div className="nums">{p.phones.length ? p.phones.map((n) => <Phone key={n} value={n} />) : <span className="missing">{t('no_phone')}</span>}</div>
                 </li>
               ))}
           </ul>

@@ -37,6 +37,11 @@ nav footer { margin-top: auto; padding: 0 8px; font-size: .82rem; color: var(--m
 main { padding: 24px clamp(16px, 3.5vw, 40px) 72px; max-width: 1120px; width: 100%; }
 .top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
 .city { font-weight: 600; }
+.lang { display: flex; gap: 2px; padding: 3px; background: #e8efec; border-radius: 11px; margin-left: auto; }
+.lang button { border: 0; background: none; padding: 4px 10px; font-size: .82rem; font-weight: 700; color: var(--muted); border-radius: 8px; }
+.lang button[aria-pressed='true'] { background: var(--surface); color: var(--green-deep); box-shadow: 0 1px 3px #17302a1f; }
+.find + .lang { margin-left: 0; }
+.login .lang { justify-self: end; margin: 0; }
 .find { margin-left: auto; display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 0 11px; color: var(--muted); }
 .find input { border: 0; padding-inline: 0; width: 210px; color: var(--ink); }
 
@@ -51,7 +56,7 @@ main { padding: 24px clamp(16px, 3.5vw, 40px) 72px; max-width: 1120px; width: 10
 
 /* the 24 hour band */
 .clock { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 12px 10px; margin-bottom: 30px; }
-.lane { display: grid; grid-template-columns: 148px minmax(0, 1fr) 44px; align-items: center; gap: 14px; width: 100%; border: 0; background: none; padding: 6px 10px; text-align: left; border-radius: 11px; }
+.lane { display: grid; grid-template-columns: 158px minmax(0, 1fr) 44px; align-items: center; gap: 14px; width: 100%; border: 0; background: none; padding: 6px 10px; text-align: left; border-radius: 11px; }
 button.lane:hover { background: var(--bg); }
 .lane[aria-pressed='true'] { background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
 .lane[data-dim] { opacity: .42; }
@@ -74,7 +79,7 @@ button.lane:hover { background: var(--bg); }
 .area h2 { display: flex; align-items: baseline; gap: 8px; margin: 0 4px 8px; }
 .area h2 small { color: var(--muted); font-weight: 500; }
 .area ul, .sheet { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
-.area li { display: grid; grid-template-columns: minmax(0, 1fr) 130px 160px; gap: 16px; align-items: center; padding: 11px 18px; cursor: pointer; }
+.area li { display: grid; grid-template-columns: minmax(0, 1fr) 140px 160px; gap: 16px; align-items: center; padding: 11px 18px; cursor: pointer; }
 .area li + li { border-top: 1px solid var(--line); }
 .area li:hover, tbody tr:not(.still):hover { background: #f8fbfa; }
 .area li .tag { justify-self: start; }
@@ -141,7 +146,8 @@ legend { font-weight: 700; padding: 0 6px; }
   nav footer { margin: 0; padding: 0; align-self: center; }
   nav > button { flex-direction: column; gap: 2px; font-size: .72rem; justify-content: center; }
   main { padding-bottom: 96px; }
-  .find { margin-left: 0; flex: 1 1 100%; } .find input { width: 100%; }
+  .find { margin-left: 0; flex: 1 1 100%; order: 1; }
+  .find + .lang { margin-left: auto; } .find input { width: 100%; }
   .lane { grid-template-columns: 96px minmax(0, 1fr) 30px; gap: 8px; padding-inline: 4px; }
   .axis b:nth-child(3), .axis b:nth-child(5) { display: none; }
   .area li { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
