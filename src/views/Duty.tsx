@@ -1,0 +1,117 @@
+import { useMemo, useState } from 'react'
+import { Download } from 'lucide-react'
+import { SHIFTS, shiftInfo, type Dataset, type Pharmacy, type Shift } from '../lib/types'
+import { isOpenNow, moroccoNow, weekLabel } from '../lib/duty'
+import { downloadXlsx } from '../lib/export'
+import { formatPhone } from '../lib/text'
+import { Empty, Phone, ShiftTag } from './shared'
+
+export default function Duty({ data, city, open, onImport }: {
+  data: Dataset; city: string; open: (id: string) => void; onImport: () => void
+}) {
+  const now = moroccoNow()
+  const byId = useMemo(() => new Map(data.pharmacies.map((p) => [p.id, p])), [data])
+  const cityShifts = useMemo(() => data.shifts.filter((s) => byId.get(s.pharmacy_id)?.city === city), [data, city, byId])
+  const weeks = useMemo(() => [...new Set(cityShifts.map((s) => `${s.week_start}|${s.week_end}`))].sort(), [cityShifts])
+  const current = weeks.find((w) => { const [a, b] = w.split('|'); return now.date >= a && now.date <= b })
+
+  const [picked, setPicked] = useState('')
+  const [shift, setShift] = useState<Shift | ''>('')
+  const [onlyOpen, setOnlyOpen] = useState(false)
+  const week = weeks.includes(picked) ? picked : current ?? weeks.find((w) => w.split('|')[0] > now.date) ?? weeks.at(-1) ?? ''
+
+  if (!week) return (
+    <Empty title="No duty weeks yet">
+      <p>Import a duty file and the on-call pharmacies appear here, week by week.</p>
+      <button className="primary" onClick={onImport}>Import a file</button>
+    </Empty>
+  )
+
+  const [start, end] = week.split('|')
+  const openShifts = cityShifts.filter((s) => isOpenNow(s, now))
+  // "open now" ignores the week tabs: after midnight it can belong to last week
+  const pool = onlyOpen ? openShifts : cityShifts.filter((s) => s.week_start === start && s.week_end === end)
+  const rows = pool.filter((s) => !shift || s.shift === shift)
+    .map((s) => ({ s, p: byId.get(s.pharmacy_id)! }))
+  const areas = new Map<string, typeof rows>()
+  for (const r of rows) areas.set(r.p.area, [...(areas.get(r.p.area) ?? []), r])
+  const order = SHIFTS.map((x) => x.id)
+  const showNow = onlyOpen || week === current
+
+  const exportWeek = () => downloadXlsx(
+    `garde-${city}-${onlyOpen ? 'now' : start}.xlsx`,
+    ['Area', 'Pharmacy', 'Hours', 'Phone', 'Address', 'From', 'To'],
+    rows.map(({ s, p }) => [p.area, p.name, shiftInfo(s.shift).label, p.phones.map(formatPhone).join(' / '), p.address, s.week_start, s.week_end]),
+  )
+
+  return (
+    <>
+      <div className="toolbar">
+        <div className="weeks" role="tablist" aria-label="Duty week">
+          {weeks.map((w) => {
+            const [a, b] = w.split('|')
+            return (
+              <button key={w} role="tab" aria-selected={!onlyOpen && w === week}
+                onClick={() => { setPicked(w); setOnlyOpen(false) }}>
+                {weekLabel(a, b)}{w === current && <i>this week</i>}
+              </button>
+            )
+          })}
+        </div>
+        <div className="actions">
+          {current && (
+            <button className={onlyOpen ? 'toggle on' : 'toggle'} aria-pressed={onlyOpen} onClick={() => setOnlyOpen(!onlyOpen)}>
+              <span className="pulse" />Open right now ({openShifts.length})
+            </button>
+          )}
+          <button onClick={exportWeek}><Download size={15} />Export list</button>
+        </div>
+      </div>
+
+      <section className="clock" aria-label="Filter by opening hours">
+        <div className="lane axis" aria-hidden>
+          <span />
+          <div className="track">{[0, 9, 12, 18, 21, 24].map((h) => <b key={h} style={{ left: `${(h / 24) * 100}%` }}>{String(h % 24).padStart(2, '0')}h</b>)}</div>
+          <span />
+        </div>
+        {SHIFTS.map((x) => {
+          const n = pool.filter((s) => s.shift === x.id).length
+          if (!n && shift !== x.id) return null
+          return (
+            <button key={x.id} className={`lane s-${x.id}`} aria-pressed={shift === x.id}
+              data-dim={shift && shift !== x.id ? true : undefined}
+              onClick={() => setShift(shift === x.id ? '' : x.id)}>
+              <span className="lane-name"><strong>{x.label}</strong><small>{x.hours}</small></span>
+              <span className="track">
+                {x.spans.map(([a, b]) => <em key={a} style={{ left: `${(a / 24) * 100}%`, width: `${((b - a) / 24) * 100}%` }} />)}
+                {showNow && <u style={{ left: `${(now.hour / 24) * 100}%` }} />}
+              </span>
+              <span className="count">{n}</span>
+            </button>
+          )
+        })}
+      </section>
+
+      {!rows.length && <Empty title="Nobody matches"><p>No pharmacy for these hours. Choose another week or clear the filter.</p></Empty>}
+
+      {[...areas].map(([area, list]) => (
+        <section className="area" key={area}>
+          <h2>{area}<small>{list.length}</small></h2>
+          <ul>
+            {list.sort((a, b) => order.indexOf(a.s.shift) - order.indexOf(b.s.shift) || a.p.name.localeCompare(b.p.name))
+              .map(({ s, p }: { s: (typeof rows)[number]['s']; p: Pharmacy }) => (
+                <li key={s.id} onClick={() => open(p.id)}>
+                  <div className="who">
+                    <button className="link" dir="auto">{p.name}</button>
+                    <p dir="auto">{p.address || p.name_ar}</p>
+                  </div>
+                  <ShiftTag shift={s.shift} />
+                  <div className="nums">{p.phones.length ? p.phones.map((n) => <Phone key={n} value={n} />) : <span className="missing">No phone</span>}</div>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))}
+    </>
+  )
+}

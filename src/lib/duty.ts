@@ -1,0 +1,37 @@
+import type { DutyShift, Shift } from './types'
+
+export function moroccoNow(at = new Date()): { date: string; hour: number } {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Casablanca', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(at).map((x) => [x.type, x.value]),
+  )
+  return { date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) + Number(p.minute) / 60 }
+}
+
+export function addDays(date: string, n: number): string {
+  const d = new Date(date + 'T12:00:00Z')
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+export function isOpenNow(s: Pick<DutyShift, 'week_start' | 'week_end' | 'shift'>, now = moroccoNow()): boolean {
+  const inWeek = (d: string) => d >= s.week_start && d <= s.week_end
+  const { hour, date } = now
+  const map: Record<Shift, () => boolean> = {
+    FULL: () => inWeek(date),
+    DAY: () => inWeek(date) && hour >= 9 && hour < 21,
+    EXTENDED: () => inWeek(date) && hour >= 9,
+    // a night that started yesterday evening still belongs to yesterday's week
+    NIGHT: () => (hour >= 21 && inWeek(date)) || (hour < 9 && inWeek(addDays(date, -1))),
+  }
+  return map[s.shift]()
+}
+
+const fmt = (d: string, o: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('en-GB', { ...o, timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'))
+export const shortDate = (d: string) => fmt(d, { day: 'numeric', month: 'short' })
+export const longDate = (d: string) => fmt(d, { day: 'numeric', month: 'short', year: 'numeric' })
+export const weekLabel = (start: string, end: string) =>
+  start.slice(0, 7) === end.slice(0, 7) ? `${Number(start.slice(8))} – ${shortDate(end)}` : `${shortDate(start)} – ${shortDate(end)}`
