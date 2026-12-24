@@ -5,7 +5,7 @@ import { parseTable, parseCsv, toDate } from '../src/lib/importer'
 import { planImport } from '../src/lib/plan'
 import { mergeImport, removeImport } from '../src/lib/store'
 import { nameVariants, samePhone, similarity } from '../src/lib/text'
-import { isOpenNow, periodOf } from '../src/lib/duty'
+import { daysOf, isOpenNow, periodOf } from '../src/lib/duty'
 import { matchPharmacy, type Candidate } from '../src/lib/match'
 import type { Dataset } from '../src/lib/types'
 
@@ -67,6 +67,12 @@ describe('files and hours', () => {
 })
 
 describe('daily rosters', () => {
+  it('puts a week-end in the same week as its weekdays, and leaves full weeks alone', () => {
+    const weekend = { week_start: '2027-01-09', week_end: '2027-01-10' }
+    expect(periodOf(weekend)).toBe('2027-01-04|2027-01-10')
+    expect(daysOf(weekend)).toEqual(['2027-01-09', '2027-01-10'])
+    expect(daysOf({ week_start: '2026-12-07', week_end: '2026-12-13' })).toEqual([])
+  })
   it('groups single days into their calendar week', () => {
     expect(periodOf({ week_start: '2026-12-23', week_end: '2026-12-23' })).toBe('2026-12-21|2026-12-27')
     expect(periodOf({ week_start: '2026-12-27', week_end: '2026-12-27' })).toBe('2026-12-21|2026-12-27')

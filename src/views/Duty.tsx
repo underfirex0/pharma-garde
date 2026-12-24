@@ -2,7 +2,7 @@ import { t } from '../lib/i18n'
 import { useMemo, useState } from 'react'
 import { Download } from 'lucide-react'
 import { SHIFTS, type Dataset, type Pharmacy, type Shift } from '../lib/types'
-import { dayLabel, fullDay, isOpenNow, moroccoNow, periodOf, weekLabel } from '../lib/duty'
+import { dayLabel, daysOf, fullDay, isOpenNow, isPartWeek, moroccoNow, periodOf, weekLabel } from '../lib/duty'
 import { downloadXlsx } from '../lib/export'
 import { formatPhone } from '../lib/text'
 import { Empty, Phone, ShiftTag } from './shared'
@@ -33,16 +33,17 @@ export default function Duty({ data, city, open, onImport }: {
   const openShifts = cityShifts.filter((s) => isOpenNow(s, now))
   // "open now" ignores the week tabs: after midnight it can belong to last week
   const inPeriod = cityShifts.filter((s) => periodOf(s) === week)
-  const days = [...new Set(inPeriod.filter((s) => s.week_start === s.week_end).map((s) => s.week_start))].sort()
+  const days = [...new Set(inPeriod.flatMap(daysOf))].sort()
   // daily rosters open on today; '' means the whole week
   const day = pickedDay !== undefined && (pickedDay === '' || days.includes(pickedDay)) ? pickedDay : days.includes(now.date) ? now.date : ''
-  const pool = onlyOpen ? openShifts : inPeriod.filter((s) => !day || s.week_start !== s.week_end || s.week_start === day)
+  const pool = onlyOpen ? openShifts : inPeriod.filter((s) => !day || !isPartWeek(s) || (s.week_start <= day && day <= s.week_end))
   const rows = pool.filter((s) => !shift || s.shift === shift)
     .map((s) => ({ s, p: byId.get(s.pharmacy_id)! }))
   const areas = new Map<string, typeof rows>()
-  const byDate = days.length > 0 && !onlyOpen // daily rosters read best one date at a time
+  const byDate = days.length > 0 && !day && !onlyOpen // a whole week reads best date by date; one day, by area
   for (const r of [...rows].sort((a, b) => (byDate ? a.s.week_start.localeCompare(b.s.week_start) : 0))) {
-    const heading = byDate ? fullDay(r.s.week_start) : r.p.area
+    const span = r.s.week_start === r.s.week_end ? fullDay(r.s.week_start) : `${fullDay(r.s.week_start)} – ${fullDay(r.s.week_end)}`
+    const heading = byDate ? span : r.p.area
     areas.set(heading, [...(areas.get(heading) ?? []), r])
   }
   const order = SHIFTS.map((x) => x.id)

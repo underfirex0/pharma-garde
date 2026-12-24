@@ -32,13 +32,24 @@ export function isOpenNow(s: Pick<DutyShift, 'week_start' | 'week_end' | 'shift'
 
 const fmt = (d: string, o: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat(locale(), { ...o, timeZone: 'UTC' }).format(new Date(d + 'T12:00:00Z'))
-/** The Monday-to-Sunday week a date belongs to. Used to group daily rosters. */
+/** The Monday-to-Sunday week a date belongs to. Used to group daily and weekend rosters. */
 export function calendarWeek(date: string): [string, string] {
   const monday = addDays(date, -((new Date(date + 'T12:00:00Z').getUTCDay() + 6) % 7))
   return [monday, addDays(monday, 6)]
 }
-export const periodOf = (s: { week_start: string; week_end: string }) =>
-  (s.week_start === s.week_end ? calendarWeek(s.week_start) : [s.week_start, s.week_end]).join('|')
+type Span = { week_start: string; week_end: string }
+/** A duty shorter than a full week (one day, a week-end). */
+export const isPartWeek = (s: Span) => s.week_end < addDays(s.week_start, 6)
+export function periodOf(s: Span): string {
+  const week = calendarWeek(s.week_start)
+  return (isPartWeek(s) && s.week_end <= week[1] ? week : [s.week_start, s.week_end]).join('|')
+}
+/** The single days a part-week duty covers. */
+export function daysOf(s: Span): string[] {
+  const days: string[] = []
+  if (isPartWeek(s)) for (let d = s.week_start; d <= s.week_end; d = addDays(d, 1)) days.push(d)
+  return days
+}
 export const dayLabel = (d: string) => fmt(d, { weekday: 'short', day: 'numeric' })
 export const fullDay = (d: string) => fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })
 
